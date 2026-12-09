@@ -14,7 +14,7 @@
 
   // A mouse gets the pointer trail; everything else gets the lighter touch version.
   var touchMode = !fine.matches || window.innerWidth < 820;
-  var MAX_SPLASHES = touchMode ? 10 : 32;
+  var MAX_SPLASHES = touchMode ? 12 : 32;
 
   var canvas, ctx, w = 0, h = 0, dpr = 1;
   var splashes = [];
@@ -124,10 +124,10 @@
     if (splashes.length >= MAX_SPLASHES) splashes.shift();
     splashes.push({
       x: x, y: y,
-      r0: touchMode ? 6 + strength * 9 : 9 + strength * 14,
-      r1: touchMode ? 66 + strength * 74 : 120 + strength * 150,
-      a: (touchMode ? 0.14 : 0.2) + strength * (touchMode ? 0.1 : 0.14),
-      life: (touchMode ? 760 : 1000) + Math.random() * (touchMode ? 320 : 500),
+      r0: touchMode ? 7 + strength * 10 : 9 + strength * 14,
+      r1: touchMode ? 74 + strength * 84 : 120 + strength * 150,
+      a: (touchMode ? 0.18 : 0.2) + strength * (touchMode ? 0.12 : 0.14),
+      life: (touchMode ? 800 : 1000) + Math.random() * (touchMode ? 340 : 500),
       age: 0,
       c: palette[(Math.random() * palette.length) | 0]
     });
@@ -155,7 +155,8 @@
     var now = performance.now();
     if (now - lastSpawn < 120) return;
     lastSpawn = now;
-    spawn(t.clientX, t.clientY, 0.9);
+    spawn(t.clientX, t.clientY, 1);
+    spawn(t.clientX + (Math.random() - 0.5) * 46, t.clientY + (Math.random() - 0.5) * 46, 0.65);
     kick();
   }
 
