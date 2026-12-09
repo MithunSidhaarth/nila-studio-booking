@@ -4,121 +4,112 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nila Studio — book the studio by the hour</title>
-<meta name="description" content="Hourly studio hire in Bengaluru. Pick a date, pick your hours, confirm in under a minute.">
+<meta name="claude:search" content="A booking page for Nila Studio, a daylight photography studio in Indiranagar, Bengaluru. Pick a date, a start time, and a duration, enter your details, and confirm an hourly studio-hire slot. A five-step flow with a live summary, light and dark themes, and a calendar export. Similar to a Calendly or OpenTable-style reservation flow.">
+<meta name="description" content="Hourly studio hire in Indiranagar, Bengaluru. Pick a date, pick your hours, confirm in under a minute.">
+<meta name="theme-color" content="#FBF8F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15140F" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%231F5241'/%3E%3Ccircle cx='21' cy='16' r='11' fill='%23FBF8F2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header class="site-header">
+
+<!-- Polite live region: step changes and selection summaries are announced here -->
+<div class="sr-only" id="live" aria-live="polite" aria-atomic="true"></div>
+<!-- Assertive live region: confirmation and errors -->
+<div class="sr-only" id="live-assertive" aria-live="assertive" aria-atomic="true"></div>
+
+<header class="site-header wrap">
   <a class="brand" href="#top">
     <span class="brand-mark" aria-hidden="true"></span>
     <span>Nila Studio</span>
   </a>
-  <nav class="site-nav" aria-label="Sections">
-    <a href="#book">Book</a>
-    <a href="#bookings">My bookings</a>
-    <a href="#calendar">Studio calendar</a>
-  </nav>
-  <p class="open-chip"><span class="dot" aria-hidden="true"></span> Open 09:00–21:00, all week</p>
+  <span class="header-spacer"></span>
+  <p class="open-chip" id="open-chip"><span class="dot" aria-hidden="true"></span> <span id="open-text">Open 09:00–21:00, daily</span></p>
+  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch theme">
+    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" stroke-linejoin="round"/></svg>
+    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4" stroke-linecap="round"/></svg>
+  </button>
 </header>
 
-<main id="top">
+<main id="top" class="wrap">
+
   <section class="hero">
     <p class="eyebrow">Studio hire · Indiranagar, Bengaluru</p>
-    <h1>Book the studio,<br>hour by hour.</h1>
-    <p class="lede">A daylight studio with a white cyc wall, blackout curtains and a lighting kit that comes with the room. Pick your date and hours below; the calendar updates the moment you confirm.</p>
+    <h1>Book the studio, hour by hour.</h1>
+    <p class="lede">A north-light daylight studio with a white cyc wall, blackout curtains, and a lighting kit that comes with the room. Choose your date and hours below — the diary updates the moment you confirm.</p>
     <ul class="facts">
       <li><strong>₹1,200</strong> per hour</li>
-      <li><strong>₹4,200</strong> for four hours</li>
-      <li><strong>09:00–21:00</strong> daily</li>
+      <li><strong>₹4,200</strong> half day · 4 hours</li>
+      <li><strong>09:00–21:00</strong> every day</li>
     </ul>
   </section>
 
   <section id="book" class="booking" aria-labelledby="book-heading">
-    <div class="booking-main">
-      <h2 id="book-heading">Reserve a slot</h2>
+    <h2 id="book-heading" class="sr-only">Reserve a slot</h2>
 
-      <fieldset class="step">
-        <legend><span class="step-num">1</span> Pick a date</legend>
-        <div class="date-strip" id="date-strip" role="group" aria-label="Available dates"></div>
-      </fieldset>
+    <div class="flow">
+      <!-- Stepper rail -->
+      <nav aria-label="Booking steps">
+        <ol class="rail" id="rail">
+          <li data-step="1"><button type="button"><span class="num">1</span><span class="label">Date</span></button></li>
+          <li data-step="2"><button type="button"><span class="num">2</span><span class="label">Time</span></button></li>
+          <li data-step="3"><button type="button"><span class="num">3</span><span class="label">Duration</span></button></li>
+          <li data-step="4"><button type="button"><span class="num">4</span><span class="label">Details</span></button></li>
+          <li data-step="5"><button type="button"><span class="num">5</span><span class="label">Confirm</span></button></li>
+        </ol>
+      </nav>
 
-      <fieldset class="step">
-        <legend><span class="step-num">2</span> Pick a start time</legend>
-        <p class="hint" id="slot-hint">Grey slots are already booked or have passed.</p>
-        <div class="slot-grid" id="slot-grid" role="group" aria-label="Start times"></div>
-      </fieldset>
-
-      <fieldset class="step">
-        <legend><span class="step-num">3</span> How long?</legend>
-        <div class="duration-row" id="duration-row" role="group" aria-label="Duration in hours">
-          <button type="button" class="dur" data-hours="1">1 hour</button>
-          <button type="button" class="dur" data-hours="2">2 hours</button>
-          <button type="button" class="dur" data-hours="3">3 hours</button>
-          <button type="button" class="dur" data-hours="4">4 hours <span class="tag">half day</span></button>
-        </div>
-      </fieldset>
-
-      <fieldset class="step">
-        <legend><span class="step-num">4</span> Your details</legend>
-        <div class="field-grid">
-          <label>Full name
-            <input id="f-name" name="name" type="text" autocomplete="name" required>
-          </label>
-          <label>Phone
-            <input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="numeric" placeholder="10 digits" required>
-          </label>
-          <label class="wide">Email
-            <input id="f-email" name="email" type="email" autocomplete="email" required>
-          </label>
-          <label class="wide">What are you shooting? <span class="opt">(optional)</span>
-            <input id="f-purpose" name="purpose" type="text" placeholder="Portfolio shoot, product stills, rehearsal…">
-          </label>
-        </div>
-        <p class="form-error" id="form-error" role="alert" hidden></p>
-      </fieldset>
+      <!-- The one step currently in view is rendered here -->
+      <div class="step-panel" id="step-panel" tabindex="-1"></div>
     </div>
 
-    <aside class="summary" aria-live="polite">
-      <h2>Your booking</h2>
+    <!-- Always-visible current state -->
+    <aside class="summary" aria-labelledby="summary-heading">
+      <h2 id="summary-heading">Your booking</h2>
       <dl class="summary-list">
-        <div><dt>Date</dt><dd id="s-date">—</dd></div>
-        <div><dt>Time</dt><dd id="s-time">—</dd></div>
-        <div><dt>Duration</dt><dd id="s-dur">—</dd></div>
+        <div><dt>Date</dt><dd id="s-date" data-empty="true">Not chosen</dd></div>
+        <div><dt>Time</dt><dd id="s-time" data-empty="true">Not chosen</dd></div>
+        <div><dt>Duration</dt><dd id="s-dur" data-empty="true">Not chosen</dd></div>
       </dl>
       <p class="total"><span>Total</span><strong id="s-total">₹0</strong></p>
-      <button class="primary" id="confirm-btn" type="button" disabled>Confirm booking</button>
-      <p class="fine">Free cancellation up to 24 hours before your slot. No card needed to book; you pay at the studio.</p>
+      <p class="tz" id="s-tz">Times shown in studio time (IST, Asia/Kolkata).</p>
+      <p class="fine">Free cancellation up to 24 hours before your slot. No card needed to book — you pay at the studio.</p>
     </aside>
   </section>
 
-  <section class="confirmation" id="confirmation" hidden aria-live="polite">
-    <h2>Booked. See you then.</h2>
-    <p class="ref-line">Your reference is <strong id="c-ref">—</strong></p>
+  <!-- Success replaces the flow in place; it is not a modal -->
+  <section class="confirmation" id="confirmation" hidden aria-labelledby="confirm-heading" tabindex="-1">
+    <div class="seal" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l4.5 4.5L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <h2 id="confirm-heading">Booked. See you then.</h2>
+    <p class="ref-line">Your reference is <strong id="c-ref">—</strong>. Keep it for any changes.</p>
     <dl class="confirm-list" id="c-list"></dl>
     <div class="confirm-actions">
-      <button class="primary" id="ics-btn" type="button">Add to calendar</button>
-      <button class="ghost" id="again-btn" type="button">Book another slot</button>
+      <button class="btn btn-primary" id="ics-btn" type="button">Download .ics</button>
+      <a class="btn btn-ghost" id="gcal-link" href="#" target="_blank" rel="noopener">Add to Google Calendar</a>
+      <button class="btn btn-ghost" id="again-btn" type="button">Book another slot</button>
     </div>
   </section>
 
-  <section id="bookings" class="panel" aria-labelledby="bookings-heading">
-    <h2 id="bookings-heading">My bookings</h2>
-    <p class="hint">Bookings made in this browser. Cancel any confirmed slot here; it goes back on the calendar straight away.</p>
-    <div id="bookings-list" class="bookings-list"></div>
+  <!-- Continuity, so the page is never a dead end after booking -->
+  <section class="recent" id="recent" aria-labelledby="recent-heading" hidden>
+    <h2 id="recent-heading">Your bookings on this device</h2>
+    <p class="hint">Kept in this browser. Cancelling frees the slot immediately. (Reschedule and the 24-hour policy arrive with the backend in the next stage.)</p>
+    <div id="recent-list"></div>
   </section>
 
-  <section id="calendar" class="panel" aria-labelledby="cal-heading">
-    <h2 id="cal-heading">Studio calendar</h2>
-    <p class="hint">Next seven days, live from the same bookings.</p>
-    <div id="calendar-grid" class="calendar-grid"></div>
-  </section>
 </main>
 
-<footer class="site-footer">
-  <p>Nila Studio · 12th Main, Indiranagar, Bengaluru 560038</p>
-  <p class="fine">Built as a working demo of a booking flow: availability, double-booking checks, references, calendar files and cancellation all run on the page.</p>
+<footer class="site-footer wrap">
+  <p>Nila Studio · 12th Main, Indiranagar, Bengaluru 560038 · hello@nilastudio.example</p>
+  <p class="fine">Stage 1 of a rebuild: design system and booking flow. Availability and double-booking checks run in the browser for now; a real database and conflict check follow in stage 2.</p>
 </footer>
 
+<script src="splash.js" defer></script>
 <script src="app.js"></script>
 </body>
 </html>
