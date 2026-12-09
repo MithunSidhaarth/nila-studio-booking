@@ -1,21 +1,26 @@
-/* Pointer colour trail.
-   Soft blooms in the page's own accent colours follow the pointer and fade out.
-   Decoration only: it paints on a canvas behind the content, starts after load,
-   reads its colours from the CSS tokens so it follows light and dark themes,
-   and does nothing at all on phones, touch-only devices, reduced-motion
-   settings or low-end hardware. */
+/* Colour trail and touch splash.
+   Soft blooms in the page's own accent colours, painted on a canvas behind the
+   content. On a mouse it follows the pointer; on a phone it answers taps and
+   scroll position with far fewer, smaller blooms. Colours are read from the CSS
+   tokens so it follows the light and dark themes. Decoration only: it never
+   takes a click, and it does nothing at all under reduced motion, or on
+   hardware too slow to hold about 20fps. */
 
 (function () {
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   var fine = window.matchMedia('(hover: hover) and (pointer: fine)');
 
-  if (reduce.matches || !fine.matches || window.innerWidth < 820) return;
+  if (reduce.matches) return;
 
-  var MAX_SPLASHES = 20;
+  // A mouse gets the pointer trail; everything else gets the lighter touch version.
+  var touchMode = !fine.matches || window.innerWidth < 820;
+  var MAX_SPLASHES = touchMode ? 10 : 32;
+
   var canvas, ctx, w = 0, h = 0, dpr = 1;
   var splashes = [];
   var raf = 0, last = 0, lastSpawn = 0, lastX = 0, lastY = 0;
   var palette = null;
+  var lastScrollBand = -1;
 
   function toRGB(value) {
     var v = (value || '').trim();
@@ -119,10 +124,10 @@
     if (splashes.length >= MAX_SPLASHES) splashes.shift();
     splashes.push({
       x: x, y: y,
-      r0: 6 + strength * 10,
-      r1: 80 + strength * 90,
-      a: 0.13 + strength * 0.09,
-      life: 820 + Math.random() * 420,
+      r0: touchMode ? 6 + strength * 9 : 9 + strength * 14,
+      r1: touchMode ? 66 + strength * 74 : 120 + strength * 150,
+      a: (touchMode ? 0.14 : 0.2) + strength * (touchMode ? 0.1 : 0.14),
+      life: (touchMode ? 760 : 1000) + Math.random() * (touchMode ? 320 : 500),
       age: 0,
       c: palette[(Math.random() * palette.length) | 0]
     });
@@ -137,9 +142,40 @@
     lastY = e.clientY;
 
     var now = performance.now();
-    if (dist < 10 || now - lastSpawn < 70) return;
+    if (dist < 6 || now - lastSpawn < 40) return;
     lastSpawn = now;
-    spawn(e.clientX, e.clientY, Math.min(1, dist / 70));
+    spawn(e.clientX, e.clientY, Math.min(1, dist / 45));
+    kick();
+  }
+
+  // Touch: one bloom under the finger on a tap, never on every move.
+  function onTap(e) {
+    var t = (e.touches && e.touches[0]) || e;
+    if (typeof t.clientX !== 'number') return;
+    var now = performance.now();
+    if (now - lastSpawn < 120) return;
+    lastSpawn = now;
+    spawn(t.clientX, t.clientY, 0.9);
+    kick();
+  }
+
+  // Touch: one bloom per 90px of scroll, placed off-centre so it reads as the
+  // page breathing rather than a streak under the finger.
+  function onScroll() {
+    var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+    var band = Math.floor(y / 90);
+    if (band === lastScrollBand) return;
+    lastScrollBand = band;
+
+    var now = performance.now();
+    if (now - lastSpawn < 150) return;
+    lastSpawn = now;
+
+    var s1 = Math.sin(band * 12.9898) * 43758.5453;
+    var s2 = Math.sin((band + 7) * 78.233) * 43758.5453;
+    var r1 = s1 - Math.floor(s1);
+    var r2 = s2 - Math.floor(s2);
+    spawn(w * (0.15 + 0.7 * r1), h * (0.2 + 0.6 * r2), 0.75);
     kick();
   }
 
@@ -147,6 +183,9 @@
     stop();
     if (canvas && canvas.parentNode) canvas.remove();
     window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerdown', onTap);
+    window.removeEventListener('touchstart', onTap);
+    window.removeEventListener('scroll', onScroll);
   }
 
   function stop() {
@@ -170,7 +209,16 @@
     readPalette();
 
     window.addEventListener('resize', size, { passive: true });
-    window.addEventListener('pointermove', onMove, { passive: true });
+    if (touchMode) {
+      if (window.PointerEvent) {
+        window.addEventListener('pointerdown', onTap, { passive: true });
+      } else {
+        window.addEventListener('touchstart', onTap, { passive: true });
+      }
+      window.addEventListener('scroll', onScroll, { passive: true });
+    } else {
+      window.addEventListener('pointermove', onMove, { passive: true });
+    }
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) stop();
     });
@@ -187,7 +235,7 @@
     }
     if (reduce.addEventListener) {
       reduce.addEventListener('change', function () {
-        if (reduce.matches) { stop(); canvas.remove(); }
+        if (reduce.matches) { retire(); }
       });
     }
   }
