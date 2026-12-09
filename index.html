@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nila Studio — book the studio by the hour</title>
+<meta name="description" content="Hourly studio hire in Bengaluru. Pick a date, pick your hours, confirm in under a minute.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="#top">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span>Nila Studio</span>
+  </a>
+  <nav class="site-nav" aria-label="Sections">
+    <a href="#book">Book</a>
+    <a href="#bookings">My bookings</a>
+    <a href="#calendar">Studio calendar</a>
+  </nav>
+  <p class="open-chip"><span class="dot" aria-hidden="true"></span> Open 09:00–21:00, all week</p>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <p class="eyebrow">Studio hire · Indiranagar, Bengaluru</p>
+    <h1>Book the studio,<br>hour by hour.</h1>
+    <p class="lede">A daylight studio with a white cyc wall, blackout curtains and a lighting kit that comes with the room. Pick your date and hours below; the calendar updates the moment you confirm.</p>
+    <ul class="facts">
+      <li><strong>₹1,200</strong> per hour</li>
+      <li><strong>₹4,200</strong> for four hours</li>
+      <li><strong>09:00–21:00</strong> daily</li>
+    </ul>
+  </section>
+
+  <section id="book" class="booking" aria-labelledby="book-heading">
+    <div class="booking-main">
+      <h2 id="book-heading">Reserve a slot</h2>
+
+      <fieldset class="step">
+        <legend><span class="step-num">1</span> Pick a date</legend>
+        <div class="date-strip" id="date-strip" role="group" aria-label="Available dates"></div>
+      </fieldset>
+
+      <fieldset class="step">
+        <legend><span class="step-num">2</span> Pick a start time</legend>
+        <p class="hint" id="slot-hint">Grey slots are already booked or have passed.</p>
+        <div class="slot-grid" id="slot-grid" role="group" aria-label="Start times"></div>
+      </fieldset>
+
+      <fieldset class="step">
+        <legend><span class="step-num">3</span> How long?</legend>
+        <div class="duration-row" id="duration-row" role="group" aria-label="Duration in hours">
+          <button type="button" class="dur" data-hours="1">1 hour</button>
+          <button type="button" class="dur" data-hours="2">2 hours</button>
+          <button type="button" class="dur" data-hours="3">3 hours</button>
+          <button type="button" class="dur" data-hours="4">4 hours <span class="tag">half day</span></button>
+        </div>
+      </fieldset>
+
+      <fieldset class="step">
+        <legend><span class="step-num">4</span> Your details</legend>
+        <div class="field-grid">
+          <label>Full name
+            <input id="f-name" name="name" type="text" autocomplete="name" required>
+          </label>
+          <label>Phone
+            <input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="numeric" placeholder="10 digits" required>
+          </label>
+          <label class="wide">Email
+            <input id="f-email" name="email" type="email" autocomplete="email" required>
+          </label>
+          <label class="wide">What are you shooting? <span class="opt">(optional)</span>
+            <input id="f-purpose" name="purpose" type="text" placeholder="Portfolio shoot, product stills, rehearsal…">
+          </label>
+        </div>
+        <p class="form-error" id="form-error" role="alert" hidden></p>
+      </fieldset>
+    </div>
+
+    <aside class="summary" aria-live="polite">
+      <h2>Your booking</h2>
+      <dl class="summary-list">
+        <div><dt>Date</dt><dd id="s-date">—</dd></div>
+        <div><dt>Time</dt><dd id="s-time">—</dd></div>
+        <div><dt>Duration</dt><dd id="s-dur">—</dd></div>
+      </dl>
+      <p class="total"><span>Total</span><strong id="s-total">₹0</strong></p>
+      <button class="primary" id="confirm-btn" type="button" disabled>Confirm booking</button>
+      <p class="fine">Free cancellation up to 24 hours before your slot. No card needed to book; you pay at the studio.</p>
+    </aside>
+  </section>
+
+  <section class="confirmation" id="confirmation" hidden aria-live="polite">
+    <h2>Booked. See you then.</h2>
+    <p class="ref-line">Your reference is <strong id="c-ref">—</strong></p>
+    <dl class="confirm-list" id="c-list"></dl>
+    <div class="confirm-actions">
+      <button class="primary" id="ics-btn" type="button">Add to calendar</button>
+      <button class="ghost" id="again-btn" type="button">Book another slot</button>
+    </div>
+  </section>
+
+  <section id="bookings" class="panel" aria-labelledby="bookings-heading">
+    <h2 id="bookings-heading">My bookings</h2>
+    <p class="hint">Bookings made in this browser. Cancel any confirmed slot here; it goes back on the calendar straight away.</p>
+    <div id="bookings-list" class="bookings-list"></div>
+  </section>
+
+  <section id="calendar" class="panel" aria-labelledby="cal-heading">
+    <h2 id="cal-heading">Studio calendar</h2>
+    <p class="hint">Next seven days, live from the same bookings.</p>
+    <div id="calendar-grid" class="calendar-grid"></div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <p>Nila Studio · 12th Main, Indiranagar, Bengaluru 560038</p>
+  <p class="fine">Built as a working demo of a booking flow: availability, double-booking checks, references, calendar files and cancellation all run on the page.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
