@@ -1,10 +1,9 @@
-/* Colour trail and touch splash.
-   Soft blooms in the page's own accent colours, painted on a canvas behind the
-   content. On a mouse it follows the pointer; on a phone it answers taps and
-   scroll position with far fewer, smaller blooms. Colours are read from the CSS
-   tokens so it follows the light and dark themes. Decoration only: it never
-   takes a click, and it does nothing at all under reduced motion, or on
-   hardware too slow to hold about 20fps. */
+/* Dawn trail.
+   Deep colour behind the page, in AkiBrowser's dawn ramp: coral, pink, purple
+   and a cyan spark, mixed into the paper rather than washed over it. On a mouse
+   it follows the pointer; on a phone it answers taps and scroll with fewer,
+   smaller marks. Decoration only: it never takes a click, and it does nothing
+   under reduced motion, or on hardware too slow to hold about 20fps. */
 
 (function () {
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -12,47 +11,39 @@
 
   if (reduce.matches) return;
 
-  // A mouse gets the pointer trail; everything else gets the lighter touch version.
   var touchMode = !fine.matches || window.innerWidth < 820;
-  var MAX_SPLASHES = touchMode ? 12 : 32;
+  var MAX_SPLASHES = touchMode ? 14 : 26;
+  var MAX_SPARKS = touchMode ? 20 : 60;
+
+  // AkiBrowser's launch gradient (#FF9688 -> #EE7FC0 -> #AA7DE6) plus its cyan
+  // accent, deepened for a warm paper page and kept bright for dark mode.
+  var DAWN_LIGHT = ['#ef5f4b', '#e0499b', '#7d4fd1', '#1f9fd8'];
+  var DAWN_DARK = ['#ff9688', '#ee7fc0', '#aa7de6', '#59d0ff'];
 
   var canvas, ctx, w = 0, h = 0, dpr = 1;
-  var splashes = [];
+  var splashes = [], sparks = [];
   var raf = 0, last = 0, lastSpawn = 0, lastX = 0, lastY = 0;
-  var palette = null;
+  var palette = DAWN_LIGHT, blend = 'multiply';
   var lastScrollBand = -1;
 
-  function toRGB(value) {
-    var v = (value || '').trim();
-    var m = v.match(/^#([0-9a-f]{6})$/i);
-    if (m) {
-      var n = parseInt(m[1], 16);
-      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-    }
-    m = v.match(/^rgba?\(([^)]+)\)$/i);
-    if (m) {
-      var parts = m[1].split(',').map(function (x) { return parseFloat(x); });
-      return [parts[0] | 0, parts[1] | 0, parts[2] | 0];
-    }
-    return null;
+  function readTheme() {
+    var t = (document.documentElement.getAttribute('data-theme') || '').toLowerCase();
+    var dark = t ? t === 'dark'
+      : !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    palette = dark ? DAWN_DARK : DAWN_LIGHT;
+    // On paper the colours are mixed in like ink; on dark they glow.
+    blend = dark ? 'lighter' : 'multiply';
   }
 
-  function mix(a, b, t) {
-    return [
-      Math.round(a[0] + (b[0] - a[0]) * t),
-      Math.round(a[1] + (b[1] - a[1]) * t),
-      Math.round(a[2] + (b[2] - a[2]) * t)
-    ];
+  function pick() {
+    return palette[(Math.random() * palette.length) | 0];
   }
 
-  function readPalette() {
-    var cs = getComputedStyle(document.documentElement);
-    var accent = toRGB(cs.getPropertyValue('--accent'));
-    var signal = toRGB(cs.getPropertyValue('--signal'));
-    var paper = toRGB(cs.getPropertyValue('--paper')) || [251, 248, 242];
-    if (!accent) accent = [31, 82, 65];
-    if (!signal) signal = [178, 58, 30];
-    palette = [accent, signal, mix(accent, paper, 0.45)];
+  // Weighted toward coral and pink, with purple behind and only a trace of cyan:
+  // on warm paper the cyan reads as a glint, not as a grey cloud.
+  function pickBloom() {
+    var r = Math.random();
+    return palette[r < 0.35 ? 0 : r < 0.65 ? 1 : r < 0.92 ? 2 : 3];
   }
 
   function size() {
@@ -68,7 +59,6 @@
   var frameCount = 0, slowTotal = 0, slowRuns = 0;
 
   function tooSlow(dt) {
-    // Measured, not guessed: if the machine cannot hold ~20fps, switch off for good.
     frameCount++;
     slowTotal += dt;
     if (dt > 250) slowRuns++;
@@ -88,25 +78,43 @@
     last = t;
     if (raw > 0 && tooSlow(raw)) { retire(); return; }
     ctx.clearRect(0, 0, w, h);
+    ctx.globalCompositeOperation = blend;
 
-    for (var i = splashes.length - 1; i >= 0; i--) {
-      var s = splashes[i];
+    var i, s, k, r, a;
+
+    for (i = splashes.length - 1; i >= 0; i--) {
+      s = splashes[i];
       s.age += dt;
-      var k = s.age / s.life;
+      k = s.age / s.life;
       if (k >= 1) { splashes.splice(i, 1); continue; }
-
-      var r = s.r0 + (s.r1 - s.r0) * Math.sqrt(k);
-      var a = s.a * (1 - k) * (1 - k);
+      r = s.r0 + (s.r1 - s.r0) * Math.sqrt(k);
+      a = s.a * (1 - k) * (1 - k);
       var g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, r);
-      g.addColorStop(0, 'rgba(' + s.c[0] + ',' + s.c[1] + ',' + s.c[2] + ',' + a.toFixed(3) + ')');
-      g.addColorStop(1, 'rgba(' + s.c[0] + ',' + s.c[1] + ',' + s.c[2] + ',0)');
+      g.addColorStop(0, hexA(s.c, a));
+      g.addColorStop(0.4, hexA(s.c, a * 0.45));
+      g.addColorStop(1, hexA(s.c, 0));
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    if (splashes.length) {
+    for (i = sparks.length - 1; i >= 0; i--) {
+      s = sparks[i];
+      s.age += dt;
+      k = s.age / s.life;
+      if (k >= 1) { sparks.splice(i, 1); continue; }
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      ctx.fillStyle = hexA(s.c, s.a * (1 - k) * (1 - k));
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r * (1 - k * 0.4), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.globalCompositeOperation = 'source-over';
+
+    if (splashes.length || sparks.length) {
       raf = requestAnimationFrame(frame);
     } else {
       raf = 0;
@@ -115,21 +123,40 @@
     }
   }
 
+  function hexA(hex, a) {
+    var n = parseInt(hex.slice(1), 16);
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + (a < 0 ? 0 : a).toFixed(3) + ')';
+  }
+
   function kick() {
     if (!raf) { last = 0; raf = requestAnimationFrame(frame); }
   }
 
   function spawn(x, y, strength) {
-    if (!palette) readPalette();
     if (splashes.length >= MAX_SPLASHES) splashes.shift();
     splashes.push({
       x: x, y: y,
-      r0: touchMode ? 7 + strength * 10 : 9 + strength * 14,
-      r1: touchMode ? 74 + strength * 84 : 120 + strength * 150,
-      a: (touchMode ? 0.18 : 0.2) + strength * (touchMode ? 0.12 : 0.14),
-      life: (touchMode ? 800 : 1000) + Math.random() * (touchMode ? 340 : 500),
+      r0: touchMode ? 8 + strength * 10 : 10 + strength * 16,
+      r1: touchMode ? 90 + strength * 90 : 110 + strength * 120,
+      a: Math.min(0.8, (touchMode ? 0.42 : 0.36) + strength * (touchMode ? 0.24 : 0.28)),
+      life: (touchMode ? 820 : 900) + Math.random() * (touchMode ? 300 : 520),
       age: 0,
-      c: palette[(Math.random() * palette.length) | 0]
+      c: pickBloom()
+    });
+  }
+
+  function spark(x, y, strength) {
+    if (sparks.length >= MAX_SPARKS) sparks.shift();
+    sparks.push({
+      x: x + (Math.random() - 0.5) * 26,
+      y: y + (Math.random() - 0.5) * 26,
+      vx: (Math.random() - 0.5) * 0.45,
+      vy: (Math.random() - 0.5) * 0.45 - 0.08,
+      r: 0.9 + Math.random() * 1.9 * (0.6 + strength * 0.6),
+      a: 0.55 + Math.random() * 0.35,
+      life: 380 + Math.random() * 460,
+      age: 0,
+      c: pick()
     });
   }
 
@@ -142,26 +169,29 @@
     lastY = e.clientY;
 
     var now = performance.now();
-    if (dist < 6 || now - lastSpawn < 40) return;
+    if (dist < 5 || now - lastSpawn < 32) return;
     lastSpawn = now;
-    spawn(e.clientX, e.clientY, Math.min(1, dist / 45));
+    var strength = Math.min(1, dist / 45);
+    spawn(e.clientX, e.clientY, strength);
+    spark(e.clientX, e.clientY, strength);
+    if (Math.random() < 0.5) spark(e.clientX, e.clientY, strength * 0.8);
     kick();
   }
 
-  // Touch: one bloom under the finger on a tap, never on every move.
   function onTap(e) {
     var t = (e.touches && e.touches[0]) || e;
     if (typeof t.clientX !== 'number') return;
     var now = performance.now();
-    if (now - lastSpawn < 120) return;
+    if (now - lastSpawn < 110) return;
     lastSpawn = now;
     spawn(t.clientX, t.clientY, 1);
-    spawn(t.clientX + (Math.random() - 0.5) * 46, t.clientY + (Math.random() - 0.5) * 46, 0.65);
+    spawn(t.clientX + (Math.random() - 0.5) * 50, t.clientY + (Math.random() - 0.5) * 50, 0.6);
+    spark(t.clientX, t.clientY, 1);
+    spark(t.clientX, t.clientY, 0.7);
+    spark(t.clientX, t.clientY, 0.5);
     kick();
   }
 
-  // Touch: one bloom per 90px of scroll, placed off-centre so it reads as the
-  // page breathing rather than a streak under the finger.
   function onScroll() {
     var y = window.pageYOffset || document.documentElement.scrollTop || 0;
     var band = Math.floor(y / 90);
@@ -176,7 +206,10 @@
     var s2 = Math.sin((band + 7) * 78.233) * 43758.5453;
     var r1 = s1 - Math.floor(s1);
     var r2 = s2 - Math.floor(s2);
-    spawn(w * (0.15 + 0.7 * r1), h * (0.2 + 0.6 * r2), 0.75);
+    var x = w * (0.15 + 0.7 * r1);
+    var yy = h * (0.2 + 0.6 * r2);
+    spawn(x, yy, 0.7);
+    spark(x, yy, 0.8);
     kick();
   }
 
@@ -193,6 +226,7 @@
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
     splashes.length = 0;
+    sparks.length = 0;
     if (ctx) ctx.clearRect(0, 0, w, h);
   }
 
@@ -207,7 +241,7 @@
 
     dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     size();
-    readPalette();
+    readTheme();
 
     window.addEventListener('resize', size, { passive: true });
     if (touchMode) {
@@ -224,15 +258,14 @@
       if (document.hidden) stop();
     });
 
-    // follow theme changes: the toggle rewrites data-theme on <html>
     if (window.MutationObserver) {
-      new MutationObserver(readPalette).observe(document.documentElement, {
+      new MutationObserver(readTheme).observe(document.documentElement, {
         attributes: true, attributeFilter: ['data-theme']
       });
     }
     if (window.matchMedia) {
       var scheme = window.matchMedia('(prefers-color-scheme: dark)');
-      if (scheme.addEventListener) scheme.addEventListener('change', readPalette);
+      if (scheme.addEventListener) scheme.addEventListener('change', readTheme);
     }
     if (reduce.addEventListener) {
       reduce.addEventListener('change', function () {
